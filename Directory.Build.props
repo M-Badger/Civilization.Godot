@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Temporary workaround for SHA-256 Git repositories -->
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>
