@@ -1,0 +1,11 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <ItemGroup>
+    <ProjectReference Include="..\Civilization\Civilization.Core\Civilization.Core.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Civilization2</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

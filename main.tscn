@@ -1,0 +1,133 @@
+[gd_scene format=3 uid="uid://lmcsnvubkced"]
+
+[ext_resource type="Script" uid="uid://mwec6dtanwf3" path="res://Main.cs" id="1_0xm2m"]
+[ext_resource type="Texture2D" uid="uid://caljd5q4de0ka" path="res://Assets/terrain.png" id="2_h2yge"]
+[ext_resource type="Script" uid="uid://ddqno77tshl51" path="res://Presentation/CameraController.cs" id="3_1bvp3"]
+[ext_resource type="Script" uid="uid://bim0m3gq24mca" path="res://Presentation/TileSelection.cs" id="4_lquwl"]
+[ext_resource type="Script" uid="uid://puxo2fsy8wio" path="res://Presentation/UnitRenderer.cs" id="5_lquwl"]
+[ext_resource type="Script" uid="uid://d0dudra8aolda" path="res://Presentation/CityRenderer.cs" id="6_7mycd"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lquwl"]
+texture = ExtResource("2_h2yge")
+texture_region_size = Vector2i(64, 32)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_ig7tw"]
+tile_shape = 1
+tile_layout = 5
+tile_size = Vector2i(64, 32)
+sources/0 = SubResource("TileSetAtlasSource_lquwl")
+
+[sub_resource type="LabelSettings" id="LabelSettings_h2yge"]
+font_size = 18
+
+[sub_resource type="Theme" id="Theme_lquwl"]
+
+[sub_resource type="SystemFont" id="SystemFont_272bh"]
+font_weight = 600
+
+[node name="Main" type="Node2D" unique_id=97901604]
+script = ExtResource("1_0xm2m")
+
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=647038958]
+tile_set = SubResource("TileSet_ig7tw")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1712215532]
+zoom = Vector2(0.5, 0.5)
+script = ExtResource("3_1bvp3")
+
+[node name="TileSelection" type="Node2D" parent="." unique_id=935062934]
+script = ExtResource("4_lquwl")
+
+[node name="Units" type="Node2D" parent="." unique_id=320574414]
+z_index = 10
+script = ExtResource("5_lquwl")
+
+[node name="GameUI" type="CanvasLayer" parent="." unique_id=328333629]
+
+[node name="TileInfo" type="Label" parent="GameUI" unique_id=534970934]
+offset_left = 15.0
+offset_top = 15.0
+offset_right = 198.0
+offset_bottom = 41.0
+text = "Click a tile to select it"
+label_settings = SubResource("LabelSettings_h2yge")
+
+[node name="TurnPanel" type="PanelContainer" parent="GameUI" unique_id=971831327]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -162.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 75.0
+grow_horizontal = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GameUI/TurnPanel" unique_id=828796884]
+layout_mode = 2
+
+[node name="TurnLabel" type="Label" parent="GameUI/TurnPanel/VBoxContainer" unique_id=781502546]
+layout_mode = 2
+text = "Turn 1"
+
+[node name="EndTurnButton" type="Button" parent="GameUI/TurnPanel/VBoxContainer" unique_id=1762780197]
+custom_minimum_size = Vector2(120, 36)
+clip_contents = true
+layout_mode = 2
+text = "End Turn"
+
+[node name="UnitInfoPanel" type="PanelContainer" parent="GameUI" unique_id=1163543415]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -132.0
+offset_right = 232.0
+offset_bottom = -12.0
+grow_vertical = 0
+mouse_filter = 1
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GameUI/UnitInfoPanel" unique_id=714565787]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="GameUI/UnitInfoPanel/VBoxContainer" unique_id=2090168480]
+layout_mode = 2
+theme = SubResource("Theme_lquwl")
+theme_override_fonts/font = SubResource("SystemFont_272bh")
+text = "Unit Information"
+
+[node name="UnitNameLabel" type="Label" parent="GameUI/UnitInfoPanel/VBoxContainer" unique_id=307674490]
+layout_mode = 2
+text = "No unit selected"
+
+[node name="PositionLabel" type="Label" parent="GameUI/UnitInfoPanel/VBoxContainer" unique_id=430960040]
+layout_mode = 2
+
+[node name="MovementLabel" type="Label" parent="GameUI/UnitInfoPanel/VBoxContainer" unique_id=1539208692]
+layout_mode = 2
+
+[node name="FoundCityButton" type="Button" parent="GameUI/UnitInfoPanel/VBoxContainer" unique_id=1329035529]
+custom_minimum_size = Vector2(120, 32)
+layout_mode = 2
+disabled = true
+text = "Found City"
+
+[node name="FoundCityDialog" type="ConfirmationDialog" parent="." unique_id=1228110375]
+title = "Found City"
+initial_position = 2
+size = Vector2i(350, 160)
+ok_button_text = "Found City"
+dialog_text = "Enter a name for your new city :"
+
+[node name="CityNameEdit" type="LineEdit" parent="FoundCityDialog" unique_id=1363584343]
+offset_right = 68.5
+offset_bottom = 31.0
+placeholder_text = "City Name"
+
+[node name="Cities" type="Node2D" parent="." unique_id=350931100]
+z_index = 10
+script = ExtResource("6_7mycd")

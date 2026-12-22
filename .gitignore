@@ -1,0 +1,21 @@
+# Godot generated files
+.godot/
+
+# .NET build output
+bin/
+obj/
+**/bin/
+**/obj/
+
+# IDE settings
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary backups
+*.csproj.old
