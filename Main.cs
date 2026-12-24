@@ -3,40 +3,44 @@ using Godot;
 using System;
 using System.Linq;
 
+// Civilization Smulation Engine
 using Civilization.Core;
 using Civilization.Core.World;
 using Civilization.Core.Generation;
 using Civilization.Presentation;
 using Civilization.Core.Units;
+using Civilization.Core.Cities;
+
+// Godot UI
+using Civilization.Presentation.UI;
 
 public partial class Main : Node2D
-{
+{	// Map
 	private const int MapWidth = 80;
 	private const int MapHeight = 50;
-
 	private WorldMap _world = null!;
 	public WorldMap World => _world;
 
-	private GameState _game = null!;
-
+	// UI
 	private UnitRenderer _unitRenderer = null!;
-
 	private CityRenderer _cityRenderer = null!;
-
 	private Unit? _selectedUnit;
-
 	private Button _endTurnButton = null!;
 	private Label _turnLabel = null!;
 	private Label _unitNameLabel = null!;
 	private Label _positionLabel = null!;
 	private Label _movementLabel = null!;
-
 	private Button _foundCityButton = null!;
-
 	private ConfirmationDialog _foundCityDialog = null!;
-
 	private LineEdit _cityNameEdit = null!;
+	private CityProductionPanel _cityProductionPanel = null!;
+	private TileSelection _tileSelection = null!;
 
+	//Game
+	private GameState _game = null!;
+	private City? _selectedCity;
+	
+	// Called when the node enters the scene tree for the first time.
 	public override void _Ready()
 	{
 		// Create the world.
@@ -69,13 +73,15 @@ public partial class Main : Node2D
 		_cityRenderer.Render(_game);
 
 		// Give the selection system access to the world.
-		GetNode<TileSelection>("TileSelection").SetWorld(_world);
-		GetNode<TileSelection>("TileSelection").TileLeftClicked += OnTileLeftClicked;
-		GetNode<TileSelection>("TileSelection").TileRightClicked += OnTileRightClicked;
+		_tileSelection = GetNode<TileSelection>("TileSelection");
+		_tileSelection.SetWorld(_world);
+		_tileSelection.TileLeftClicked += OnTileLeftClicked;
+		_tileSelection.TileRightClicked += OnTileRightClicked;
 
 		// Update the camera after terrain generation.
 		GetNode<CameraController>("Camera2D").CallDeferred("RefreshMapBounds");
 
+		// Connect UI elements.
 		_endTurnButton = GetNode<Button>("GameUI/TurnPanel/VBoxContainer/EndTurnButton");
 
 		_turnLabel = GetNode<Label>("GameUI/TurnPanel/VBoxContainer/TurnLabel");
@@ -85,27 +91,23 @@ public partial class Main : Node2D
 		_unitNameLabel = GetNode<Label>("GameUI/UnitInfoPanel/VBoxContainer/UnitNameLabel");
 		_positionLabel = GetNode<Label>("GameUI/UnitInfoPanel/VBoxContainer/PositionLabel");
 		_movementLabel = GetNode<Label>("GameUI/UnitInfoPanel/VBoxContainer/MovementLabel");
+		_foundCityButton = GetNode<Button>("GameUI/UnitInfoPanel/VBoxContainer/FoundCityButton");
+		_foundCityDialog = GetNode<ConfirmationDialog>("FoundCityDialog");
+		_cityNameEdit = GetNode<LineEdit>("FoundCityDialog/CityNameEdit");
+		_cityProductionPanel = GetNode<CityProductionPanel>("GameUI/CityProductionPanel");
 
-		_foundCityButton = GetNode<Button>(
-			"GameUI/UnitInfoPanel/VBoxContainer/FoundCityButton"
-		);
-
-		_foundCityDialog = GetNode<ConfirmationDialog>(
-			"FoundCityDialog"
-		);
-
-		_cityNameEdit = GetNode<LineEdit>(
-			"FoundCityDialog/CityNameEdit"
-		);
+		_cityProductionPanel.Clear();
 
 		// Connect UI events.
 		_foundCityButton.Pressed += OnFoundCityPressed;
-
 		_foundCityDialog.Confirmed += OnFoundCityConfirmed;
 
 		// Initially no unit is selected.
 		UpdateFoundCityButton();
 		UpdateUnitInfo();
+
+		// Activate the first unit that can move.
+		ActivateNextMovableUnit();
 
 		GD.Print($"Generated world with seed: {seed}");
 	}
@@ -172,32 +174,84 @@ public partial class Main : Node2D
 			return;
 		}
 
+		City? clickedCity = _game.Cities.FirstOrDefault(
+			city =>
+				city.X == coordinates.X &&
+				city.Y == coordinates.Y
+		);
+
 		Unit? clickedUnit = _game.Units.FirstOrDefault(
 			unit =>
 				unit.X == coordinates.X &&
 				unit.Y == coordinates.Y
 		);
 
-		if (clickedUnit is null)
+		// Handle tiles containing both a city and a unit.
+		if (clickedCity is not null && clickedUnit is not null)
 		{
-			DeselectUnit();
+			if (_selectedCity?.Id == clickedCity.Id)
+			{
+				DeselectCity();
+				SelectUnit(clickedUnit);
+			}
+			else if (_selectedUnit?.Id == clickedUnit.Id)
+			{
+				DeselectUnit();
+				SelectCity(clickedCity);
+			}
+			else
+			{
+				DeselectUnit();
+				SelectCity(clickedCity);
+			}
+
 			return;
 		}
 
-		// Clicking the selected unit again deselects it.
-		if (_selectedUnit?.Id == clickedUnit.Id)
+		// City without a unit.
+		if (clickedCity is not null)
 		{
 			DeselectUnit();
+
+			if (_selectedCity?.Id == clickedCity.Id)
+			{
+				DeselectCity();
+			}
+			else
+			{
+				SelectCity(clickedCity);
+			}
+
 			return;
 		}
 
-		SelectUnit(clickedUnit);
+		// Unit without a city.
+		if (clickedUnit is not null)
+		{
+			DeselectCity();
+
+			if (_selectedUnit?.Id == clickedUnit.Id)
+			{
+				DeselectUnit();
+			}
+			else
+			{
+				SelectUnit(clickedUnit);
+			}
+
+			return;
+		}
+
+		// Empty tile.
+		// Preserve the active unit while inspecting the terrain.
+		DeselectCity();
 	}
 
 	private void SelectUnit(Unit unit)
 	{
 		_selectedUnit = unit;
-
+		// Display the terrain beneath the selected unit.
+		_tileSelection.InspectTile(unit.X, unit.Y);
 		UpdateUnitInfo();
 
 		GD.Print(
@@ -246,14 +300,29 @@ public partial class Main : Node2D
 
 		_unitRenderer.Render(_game);
 
-		UpdateUnitInfo();
+		Unit movedUnit = _selectedUnit;
+
+		if (movedUnit.MovementPointsRemaining == 0)
+		{
+			ActivateNextMovableUnit(movedUnit.Id);
+		}
+		else
+		{
+			_tileSelection.InspectTile(
+				movedUnit.X,
+				movedUnit.Y
+			);
+
+			UpdateUnitInfo();
+			UpdateEndTurnHighlight();
+		}
 
 		GD.Print(
-			$"Moved {_selectedUnit.Type} " +
-			$"#{_selectedUnit.Id} to " +
+			$"Moved {movedUnit.Type} " +
+			$"#{movedUnit.Id} to " +
 			$"({coordinates.X}, {coordinates.Y}). " +
 			$"Movement remaining: " +
-			$"{_selectedUnit.MovementPointsRemaining}"
+			$"{movedUnit.MovementPointsRemaining}"
 		);
 	}
 
@@ -261,8 +330,13 @@ public partial class Main : Node2D
 	{
 		_game.EndTurn();
 
+		_unitRenderer.Render(_game);
+
 		UpdateTurnDisplay();
-		UpdateUnitInfo();
+		UpdateCityProductionPanel();
+
+		// Start the new turn with the first available unit.
+		ActivateNextMovableUnit();
 
 		GD.Print(
 			$"Turn {_game.TurnNumber} started."
@@ -378,16 +452,122 @@ public partial class Main : Node2D
 			$"using Settler #{settlerId}."
 		);
 
-		// The Settler has been removed from GameState.
+		// The founding Settler has been removed from GameState.
 		_selectedUnit = null;
 
-		// Remove its visual representation.
+		// Refresh units and cities.
 		_unitRenderer.Render(_game);
-
-		// Display the newly founded city.
 		_cityRenderer.Render(_game);
 
-		// Clear the unit-information panel.
-		UpdateUnitInfo();
+		// Activate the next unit with movement available.
+		ActivateNextMovableUnit();
+	}
+
+	private void SelectCity(City city)
+	{
+		_selectedCity = city;
+
+		_cityProductionPanel.DisplayCity(city);
+
+		GD.Print(
+			$"Selected city '{city.Name}' " +
+			$"at ({city.X}, {city.Y})."
+		);
+	}
+
+	private void DeselectCity()
+	{
+		_selectedCity = null;
+		_cityProductionPanel.Clear();
+	}
+
+	private void UpdateCityProductionPanel()
+	{
+		if (_selectedCity is null)
+		{
+			_cityProductionPanel.Clear();
+			return;
+		}
+
+		_cityProductionPanel.DisplayCity(_selectedCity);
+	}
+
+	private Unit? FindNextMovableUnit(int? afterUnitId = null)
+	{
+		var units = _game.Units;
+
+		if (units.Count == 0)
+			return null;
+
+		int startIndex = -1;
+
+		if (afterUnitId.HasValue)
+		{
+			for (int i = 0; i < units.Count; i++)
+			{
+				if (units[i].Id == afterUnitId.Value)
+				{
+					startIndex = i;
+					break;
+				}
+			}
+		}
+
+		// Search from the following unit, wrapping around if necessary.
+		for (int offset = 1; offset <= units.Count; offset++)
+		{
+			int index = (startIndex + offset) % units.Count;
+
+			Unit candidate = units[index];
+
+			if (candidate.MovementPointsRemaining > 0)
+				return candidate;
+		}
+
+		return null;
+	}
+
+	private void ActivateNextMovableUnit(int? afterUnitId = null)
+	{
+		Unit? nextUnit = FindNextMovableUnit(afterUnitId);
+
+		if (nextUnit is null)
+		{
+			DeselectUnit();
+
+			GD.Print("No units have movement points remaining.");
+		}
+		else
+		{
+			DeselectCity();
+			SelectUnit(nextUnit);
+		}
+
+		UpdateEndTurnHighlight();
+	}
+
+	private void UpdateEndTurnHighlight()
+	{
+		bool allUnitsFinished = !_game.Units.Any(
+			unit => unit.MovementPointsRemaining > 0
+		);
+
+		if (allUnitsFinished)
+		{
+			_endTurnButton.AddThemeColorOverride(
+				"font_color",
+				new Color(1.0f, 0.75f, 0.2f)
+			);
+
+			_endTurnButton.Text = "End Turn ✓";
+		}
+		else
+		{
+			_endTurnButton.RemoveThemeColorOverride(
+				"font_color"
+			);
+
+			_endTurnButton.Text = "End Turn";
+		}
 	}
 }

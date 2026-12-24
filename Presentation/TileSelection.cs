@@ -56,41 +56,23 @@ public partial class TileSelection : Node2D
 
 	private void SelectTile()
 	{
-		if (_world == null)
+		if (_world is null)
 			return;
 
 		Vector2 mouseWorld = GetGlobalMousePosition();
-
 		Vector2 mouseLocal = _terrain.ToLocal(mouseWorld);
-
 		Vector2I tileCoords = _terrain.LocalToMap(mouseLocal);
 
-		if (!_world.TryGetTile(
-			tileCoords.X,
-			tileCoords.Y,
-			out MapTile? tile))
+		if (!_world.IsValidCoordinate(tileCoords.X, tileCoords.Y))
 		{
 			_selectedTile = null;
-
 			_tileInfo.Text = "No tile selected";
-
 			QueueRedraw();
-
 			return;
 		}
 
-		// Update the selection state.
-		_selectedTile = tileCoords;
+		InspectTile(tileCoords.X, tileCoords.Y);
 
-		// Update the terrain information.
-		_tileInfo.Text =
-			$"Tile: ({tile!.X}, {tile.Y})\n" +
-			$"Terrain: {tile.Terrain}";
-
-		// Refresh the selection outline.
-		QueueRedraw();
-
-		// Notify Main only AFTER selection is complete.
 		EmitSignal(
 			SignalName.TileLeftClicked,
 			tileCoords
@@ -156,5 +138,22 @@ public partial class TileSelection : Node2D
 			2.0f,
 			true
 		);
+	}
+
+	public void InspectTile(int x, int y)
+	{
+		if (_world is null)
+			return;
+
+		if (!_world.TryGetTile(x, y, out MapTile? tile))
+			return;
+
+		_selectedTile = new Vector2I(x, y);
+
+		_tileInfo.Text =
+			$"Tile: ({tile!.X}, {tile.Y})\n" +
+			$"Terrain: {tile.Terrain}";
+
+		QueueRedraw();
 	}
 }
