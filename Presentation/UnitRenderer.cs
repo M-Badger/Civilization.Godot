@@ -7,8 +7,14 @@ namespace Civilization.Presentation;
 public partial class UnitRenderer : Node2D
 {
 	private TileMapLayer _terrain = null!;
-
 	private Texture2D _settlerTexture = null!;
+
+	private int? _activeUnitId;
+	private Sprite2D? _activeSprite;
+	private double _flashTimer;
+	private const double FlashPeriod = 0.8;
+	private const double VisibleDuration = 0.6;
+	private const float DimmedOpacity = 0.35f;
 
 	public override void _Ready()
 	{
@@ -29,6 +35,8 @@ public partial class UnitRenderer : Node2D
 		{
 			CreateUnitVisual(unit);
 		}
+
+		SetActiveUnit(_activeUnitId);
 	}
 
 	private void CreateUnitVisual(Unit unit)
@@ -55,6 +63,7 @@ public partial class UnitRenderer : Node2D
 
 		Sprite2D sprite = new()
 		{
+			Name = "Sprite2D",
 			Texture = _settlerTexture,
 
 			Centered = true,
@@ -68,5 +77,47 @@ public partial class UnitRenderer : Node2D
 
 		unitVisual.AddChild(sprite);
 		AddChild(unitVisual);
+	}
+
+	public void SetActiveUnit(int? unitId)
+	{
+		// Restore the previous sprite.
+		if (GodotObject.IsInstanceValid(_activeSprite))
+		{
+			_activeSprite!.Modulate = Colors.White;
+		}
+
+		_activeUnitId = unitId;
+		_activeSprite = null;
+		_flashTimer = 0;
+
+		if (unitId is null)
+			return;
+
+		Node2D? unitVisual =
+			GetNodeOrNull<Node2D>($"Unit_{unitId.Value}");
+
+		if (unitVisual is null)
+			return;
+
+		_activeSprite = unitVisual.GetNode<Sprite2D>("Sprite2D");
+		_activeSprite.Modulate = Colors.White;
+	}
+
+	public override void _Process(double delta)
+	{
+		if (!GodotObject.IsInstanceValid(_activeSprite))
+			return;
+
+		_flashTimer =
+			(_flashTimer + delta) % FlashPeriod;
+
+		float opacity =
+			_flashTimer < VisibleDuration
+				? 1.0f
+				: DimmedOpacity;
+
+		_activeSprite!.Modulate =
+			new Color(1, 1, 1, opacity);
 	}
 }

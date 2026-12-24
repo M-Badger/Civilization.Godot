@@ -250,6 +250,11 @@ public partial class Main : Node2D
 	private void SelectUnit(Unit unit)
 	{
 		_selectedUnit = unit;
+		_unitRenderer.SetActiveUnit(
+			unit.MovementPointsRemaining > 0
+				? unit.Id
+				: null
+		);
 		// Display the terrain beneath the selected unit.
 		_tileSelection.InspectTile(unit.X, unit.Y);
 		UpdateUnitInfo();
@@ -263,19 +268,21 @@ public partial class Main : Node2D
 
 	private void DeselectUnit()
 	{
-		if (_selectedUnit is null)
-			return;
-
-		GD.Print(
-			$"Deselected {_selectedUnit.Type} " +
-			$"#{_selectedUnit.Id}"
-		);
+		if (_selectedUnit is not null)
+		{
+			GD.Print(
+				$"Deselected {_selectedUnit.Type} " +
+				$"#{_selectedUnit.Id}"
+			);
+		}
 
 		_selectedUnit = null;
 
+		// Always clear the active-unit visual.
+		_unitRenderer.SetActiveUnit(null);
+
 		UpdateUnitInfo();
 	}
-
 	private void OnTileRightClicked(Vector2I coordinates)
 	{
 		if (_selectedUnit is null)
@@ -454,6 +461,9 @@ public partial class Main : Node2D
 
 		// The founding Settler has been removed from GameState.
 		_selectedUnit = null;
+
+		// Stop flashing the consumed Settler.
+		_unitRenderer.SetActiveUnit(null);
 
 		// Refresh units and cities.
 		_unitRenderer.Render(_game);

@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bim0m3gq24mca" path="res://Presentation/TileSelection.cs" id="4_lquwl"]
 [ext_resource type="Script" uid="uid://puxo2fsy8wio" path="res://Presentation/UnitRenderer.cs" id="5_lquwl"]
 [ext_resource type="Script" uid="uid://d0dudra8aolda" path="res://Presentation/CityRenderer.cs" id="6_7mycd"]
+[ext_resource type="Script" uid="uid://dlom3157qkiwv" path="res://Presentation/UI/CityProductionPanel.cs" id="6_272bh"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lquwl"]
 texture = ExtResource("2_h2yge")
@@ -115,6 +116,49 @@ custom_minimum_size = Vector2(120, 32)
 layout_mode = 2
 disabled = true
 text = "Found City"
+
+[node name="CityProductionPanel" type="PanelContainer" parent="GameUI" unique_id=632688187]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -232.0
+offset_top = -152.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("6_272bh")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GameUI/CityProductionPanel" unique_id=1536424441]
+layout_mode = 2
+
+[node name="CityNameLabel" type="Label" parent="GameUI/CityProductionPanel/VBoxContainer" unique_id=462665295]
+layout_mode = 2
+text = "City"
+
+[node name="PopulationLabel" type="Label" parent="GameUI/CityProductionPanel/VBoxContainer" unique_id=483067870]
+layout_mode = 2
+text = "1"
+
+[node name="ProductionLabel" type="Label" parent="GameUI/CityProductionPanel/VBoxContainer" unique_id=1525068375]
+layout_mode = 2
+text = "Producing : Settler"
+
+[node name="ProductionProgress" type="ProgressBar" parent="GameUI/CityProductionPanel/VBoxContainer" unique_id=1450667751]
+layout_mode = 2
+max_value = 40.0
+show_percentage = false
+
+[node name="ShieldsLabel" type="Label" parent="GameUI/CityProductionPanel/VBoxContainer" unique_id=623408135]
+layout_mode = 2
+text = "0 / 40 shields"
+
+[node name="TurnsRemainingLabel" type="Label" parent="GameUI/CityProductionPanel/VBoxContainer" unique_id=108469656]
+layout_mode = 2
+text = "10 turns remaining"
 
 [node name="FoundCityDialog" type="ConfirmationDialog" parent="." unique_id=1228110375]
 title = "Found City"
