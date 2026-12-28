@@ -1,6 +1,7 @@
 using Godot;
 using Civilization.Core;
 using Civilization.Core.Cities;
+using Civilization.Core.World;
 
 namespace Civilization.Presentation;
 
@@ -31,7 +32,13 @@ public partial class CityRenderer : Node2D
 
 	private void CreateCityVisual(City city)
 	{
-		Vector2I mapPosition = new(city.X, city.Y);
+		StoragePosition storage =
+			MapCoordinates.ToStoragePosition(city.Position);
+
+		Vector2I mapPosition = new(
+			storage.Column,
+			storage.Row
+		);
 
 		// Convert map coordinates into terrain-local coordinates.
 		Vector2 terrainPosition =

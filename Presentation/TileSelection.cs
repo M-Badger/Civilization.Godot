@@ -62,8 +62,12 @@ public partial class TileSelection : Node2D
 		Vector2 mouseWorld = GetGlobalMousePosition();
 		Vector2 mouseLocal = _terrain.ToLocal(mouseWorld);
 		Vector2I tileCoords = _terrain.LocalToMap(mouseLocal);
+		StoragePosition storage = new(
+			tileCoords.X,
+			tileCoords.Y
+		);
 
-		if (!_world.IsValidCoordinate(tileCoords.X, tileCoords.Y))
+		if (!_world.IsValidCoordinate(storage))
 		{
 			_selectedTile = null;
 			_tileInfo.Text = "No tile selected";
@@ -71,7 +75,7 @@ public partial class TileSelection : Node2D
 			return;
 		}
 
-		InspectTile(tileCoords.X, tileCoords.Y);
+		InspectTile(storage);
 
 		EmitSignal(
 			SignalName.TileLeftClicked,
@@ -85,17 +89,15 @@ public partial class TileSelection : Node2D
 			return;
 
 		Vector2 mouseWorld = GetGlobalMousePosition();
-
 		Vector2 mouseLocal = _terrain.ToLocal(mouseWorld);
-
 		Vector2I tileCoords = _terrain.LocalToMap(mouseLocal);
-
-		if (!_world.IsValidCoordinate(
+		StoragePosition storage = new(
 			tileCoords.X,
-			tileCoords.Y))
-		{
-			return;
-		}
+			tileCoords.Y
+		);
+
+		if (!_world.IsValidCoordinate(storage))
+    		return;
 
 		EmitSignal(
 			SignalName.TileRightClicked,
@@ -142,17 +144,25 @@ public partial class TileSelection : Node2D
 
 	public void InspectTile(int x, int y)
 	{
+		InspectTile(new StoragePosition(x, y));
+	}
+
+	public void InspectTile(StoragePosition storage)
+	{
 		if (_world is null)
 			return;
 
-		if (!_world.TryGetTile(x, y, out MapTile? tile))
+		if (!_world.TryGetTile(storage, out MapTile? tile))
 			return;
 
-		_selectedTile = new Vector2I(x, y);
+		_selectedTile = new Vector2I(
+			storage.Column,
+			storage.Row
+		);
 
 		_tileInfo.Text =
-			$"Tile: ({tile!.X}, {tile.Y})\n" +
-			$"Terrain: {tile.Terrain}";
+			$"Tile: ({storage.Column}, {storage.Row})\n" +
+			$"Terrain: {tile!.Terrain}";
 
 		QueueRedraw();
 	}

@@ -153,37 +153,44 @@ public partial class Main : Node2D
 			return;
 		}
 
+		StoragePosition storage = new(bestX, bestY);
+
+		MapPosition position =
+			MapCoordinates.FromStorage(storage);
+
 		Unit settler = _game.PlaceUnit(
 			UnitType.Settler,
-			bestX,
-			bestY
+			position
 		);
+
+		StoragePosition storagePosition =
+			MapCoordinates.ToStoragePosition(settler.Position);
 
 		GD.Print(
 			$"Created Settler #{settler.Id} " +
-			$"at ({settler.X}, {settler.Y})"
+			$"at ({storagePosition.Column}, {storagePosition.Row})"
 		);
 	}
 
 	private void OnTileLeftClicked(Vector2I coordinates)
 	{
-		if (!_game.World.IsValidCoordinate(
+		StoragePosition storage = new(
 			coordinates.X,
-			coordinates.Y))
-		{
+			coordinates.Y
+		);
+
+		if (!_game.World.IsValidCoordinate(storage))
 			return;
-		}
+
+		MapPosition position =
+			MapCoordinates.FromStorage(storage);
 
 		City? clickedCity = _game.Cities.FirstOrDefault(
-			city =>
-				city.X == coordinates.X &&
-				city.Y == coordinates.Y
+			city => city.Position == position
 		);
 
 		Unit? clickedUnit = _game.Units.FirstOrDefault(
-			unit =>
-				unit.X == coordinates.X &&
-				unit.Y == coordinates.Y
+			unit => unit.Position == position
 		);
 
 		// Handle tiles containing both a city and a unit.
@@ -256,12 +263,17 @@ public partial class Main : Node2D
 				: null
 		);
 		// Display the terrain beneath the selected unit.
-		_tileSelection.InspectTile(unit.X, unit.Y);
+		_tileSelection.InspectTile(
+			MapCoordinates.ToStoragePosition(unit.Position)
+		);
 		UpdateUnitInfo();
+
+		StoragePosition storage =
+    		MapCoordinates.ToStoragePosition(unit.Position);
 
 		GD.Print(
 			$"Selected {unit.Type} #{unit.Id} " +
-			$"at ({unit.X}, {unit.Y}). " +
+			$"at ({storage.Column}, {storage.Row}). " +
 			$"Movement: {unit.MovementPointsRemaining}"
 		);
 	}
@@ -288,10 +300,20 @@ public partial class Main : Node2D
 		if (_selectedUnit is null)
 			return;
 
-		bool moved = _game.TryMoveUnit(
-			_selectedUnit.Id,
+		StoragePosition storage = new(
 			coordinates.X,
 			coordinates.Y
+		);
+
+		if (!_game.World.IsValidCoordinate(storage))
+			return;
+
+		MapPosition destination =
+			MapCoordinates.FromStorage(storage);
+
+		bool moved = _game.TryMoveUnit(
+			_selectedUnit.Id,
+			destination
 		);
 
 		if (!moved)
@@ -316,8 +338,7 @@ public partial class Main : Node2D
 		else
 		{
 			_tileSelection.InspectTile(
-				movedUnit.X,
-				movedUnit.Y
+				MapCoordinates.ToStoragePosition(movedUnit.Position)
 			);
 
 			UpdateUnitInfo();
@@ -386,8 +407,11 @@ public partial class Main : Node2D
 		_unitNameLabel.Text =
 			$"{unit.Type} #{unit.Id}";
 
+		StoragePosition storage =
+			MapCoordinates.ToStoragePosition(unit.Position);
+
 		_positionLabel.Text =
-			$"Position: ({unit.X}, {unit.Y})";
+			$"Position: ({storage.Column}, {storage.Row})";
 
 		_movementLabel.Text =
 			$"Movement: {unit.MovementPointsRemaining} / " +
@@ -476,12 +500,14 @@ public partial class Main : Node2D
 	private void SelectCity(City city)
 	{
 		_selectedCity = city;
-
 		_cityProductionPanel.DisplayCity(city);
+
+		StoragePosition storage =
+			MapCoordinates.ToStoragePosition(city.Position);
 
 		GD.Print(
 			$"Selected city '{city.Name}' " +
-			$"at ({city.X}, {city.Y})."
+			$"at ({storage.Column}, {storage.Row})."
 		);
 	}
 

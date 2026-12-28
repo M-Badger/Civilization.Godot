@@ -1,6 +1,7 @@
 using Godot;
 using Civilization.Core;
 using Civilization.Core.Units;
+using Civilization.Core.World;
 
 namespace Civilization.Presentation;
 
@@ -41,7 +42,13 @@ public partial class UnitRenderer : Node2D
 
 	private void CreateUnitVisual(Unit unit)
 	{
-		Vector2I mapPosition = new(unit.X, unit.Y);
+		StoragePosition storage =
+			MapCoordinates.ToStoragePosition(unit.Position);
+
+		Vector2I mapPosition = new(
+			storage.Column,
+			storage.Row
+		);
 
 		// Convert map coordinates to the terrain layer's
 		// local coordinate system.
